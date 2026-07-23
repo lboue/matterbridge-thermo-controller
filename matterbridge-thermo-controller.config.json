@@ -1,0 +1,8 @@
+{
+  "name": "matterbridge-thermo-controller",
+  "type": "DynamicPlatform",
+  "whiteList": [],
+  "blackList": [],
+  "debug": false,
+  "unregisterOnShutdown": false
+}
