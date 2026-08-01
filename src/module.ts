@@ -108,7 +108,8 @@ export class ThermoControllerPlatform extends MatterbridgeDynamicPlatform {
    * Once the fabric admin (e.g. Home Assistant) writes a Binding cluster entry pointing this endpoint at a
    * remote Thermostat, MatterbridgeBindingServer enables auto-subscribe on the peer node. From then on the
    * bound endpoint mirrors the remote Thermostat cluster state locally, so we just listen to its
-   * thermostatRunningState$Changed event, no manual read/subscribe interaction is needed.
+   * thermostatRunningState$Changed, localTemperature$Changed and occupiedHeatingSetpoint$Changed events,
+   * no manual read/subscribe interaction is needed.
    */
   private async createThermostatController(): Promise<void> {
     const controller = new MatterbridgeEndpoint(thermostatController, { id: 'thermoController1' })
@@ -139,8 +140,20 @@ export class ThermoControllerPlatform extends MatterbridgeDynamicPlatform {
 
         this.log.notice(`Bound to remote Thermostat on endpoint ${remoteThermostat.maybeId}.${remoteThermostat.maybeNumber}`);
 
-        remoteThermostat.eventsOf(ThermostatClient).thermostatRunningState$Changed.on((newValue, oldValue) => {
+        // Optional attributes (e.g. OccupiedHeatingSetpoint on a cool-only thermostat) have no
+        // $Changed event on remote clusters that do not support them: guard each listener.
+        const remoteThermostatEvents = remoteThermostat.eventsOf(ThermostatClient);
+
+        remoteThermostatEvents.thermostatRunningState$Changed?.on((newValue, oldValue) => {
           this.log.notice(`Remote Thermostat ThermostatRunningState changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+        });
+
+        remoteThermostatEvents.localTemperature$Changed?.on((newValue, oldValue) => {
+          this.log.notice(`Remote Thermostat LocalTemperature changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+        });
+
+        remoteThermostatEvents.occupiedHeatingSetpoint$Changed?.on((newValue, oldValue) => {
+          this.log.notice(`Remote Thermostat OccupiedHeatingSetpoint changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
         });
       });
     });
