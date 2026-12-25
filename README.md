@@ -24,6 +24,11 @@ Once that Binding cluster entry is written, `MatterbridgeBindingServer` automati
 
 This repository was bootstrapped from the [matterbridge-plugin-template](https://github.com/Luligu/matterbridge-plugin-template).
 
+## Requirements
+
+- Matterbridge >= 3.11.0
+- Node.js 22 (>= 22.13), 24 or 26
+
 ## Features
 
 - Registers a `ThermostatController` (`0x030a`) endpoint with the `Thermostat` cluster as a client.
@@ -34,7 +39,7 @@ This repository was bootstrapped from the [matterbridge-plugin-template](https:/
 
 The project has the following already configured workflows:
 
-- **build.yml**: run on push and pull request and build, lint and test the plugin on node 20, 22 and 24 with ubuntu, macOS and windows.
+- **build.yml**: run on push and pull request and build, lint and test the plugin on node 22, 24 and 26 with ubuntu, macOS and windows.
 - **publish.yml**: publish on npm under tag latest when you create a new release in GitHub and publish under tag dev on npm from main (or dev if it exist) branch every day at midnight UTC if there is a new commit. The workflow has been updated for trusted publishing / OIDC, so you need to setup the package npm settings to allow it (i.e. authorize publish.yml).
 - **codeql.yml**: run CodeQL from the main branch on each push and pull request.
 - **codecov.yml**: run CodeCov from the main branch on each push and pull request. You need a codecov account and to add your CODECOV_TOKEN to the repository secrets.
@@ -44,7 +49,7 @@ The project has the following already configured workflows:
 **Important**: If you plan to use this template in a **private repository**, be aware that GitHub Actions usage may incur costs:
 
 - **Free tier limits**: Private repositories have limited free GitHub Actions minutes per month (2,000 minutes for free accounts).
-- **Workflow intensity**: This template includes multiple workflows that run on different operating systems (Ubuntu, macOS, Windows) and Node.js versions (20, 22, 24), which can consume minutes quickly.
+- **Workflow intensity**: This template includes multiple workflows that run on different operating systems (Ubuntu, macOS, Windows) and Node.js versions (22, 24, 26), which can consume minutes quickly.
 - **Daily automated workflows**: The dev publishing workflows run daily, which can add up over time.
 - **Pricing varies by OS**: macOS runners cost 10x more than Ubuntu runners, Windows runners cost 2x more.
 
