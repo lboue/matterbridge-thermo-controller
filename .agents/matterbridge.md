@@ -22,7 +22,6 @@ import {
   subscribeAttribute,
   updateAttribute,
 } from 'matterbridge';
-
 import { LaundryWasher, RoboticVacuumCleaner } from 'matterbridge/devices';
 ```
 

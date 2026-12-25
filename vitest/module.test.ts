@@ -15,8 +15,9 @@ import { LogLevel } from 'matterbridge/logger';
 import { EndpointNumber, FabricIndex, NodeId } from 'matterbridge/matter';
 import type { BindingResolution } from 'matterbridge/matter/behaviors';
 import { ThermostatClient } from 'matterbridge/matter/behaviors';
-import { Thermostat } from 'matterbridge/matter/clusters';
-import { flushAsync, loggerInfoSpy, loggerNoticeSpy, log, setupTest } from 'matterbridge/vitest-utils';
+import { Binding, Thermostat } from 'matterbridge/matter/clusters';
+import { flushAsync } from 'matterbridge/test-utils';
+import { loggerInfoSpy, loggerNoticeSpy, log, setupTest } from 'matterbridge/test-utils/vitest';
 import {
   addBridgedEndpoint as realAddBridgedEndpoint,
   aggregator,
@@ -27,7 +28,7 @@ import {
   getMatterbridge,
   removeAllBridgedEndpoints as realRemoveAllBridgedEndpoints,
   removeBridgedEndpoint as realRemoveBridgedEndpoint,
-} from 'matterbridge/vitest-utils/matter';
+} from 'matterbridge/test-utils/vitest/matter';
 
 import { ThermoControllerPlatform, type ThermoControllerPlatformConfig } from '../src/module.js';
 
@@ -42,7 +43,7 @@ const mockConfig: ThermoControllerPlatformConfig = {
   unregisterOnShutdown: false,
 };
 
-// Spies wrapping the real vitest-utils matter helpers so devices are genuinely added to a live aggregator.
+// Spies wrapping the real test-utils matter helpers so devices are genuinely added to a live aggregator.
 const addBridgedEndpoint = vi.fn(realAddBridgedEndpoint);
 const removeBridgedEndpoint = vi.fn(realRemoveBridgedEndpoint);
 const removeAllBridgedEndpoints = vi.fn(realRemoveAllBridgedEndpoints);
@@ -69,7 +70,7 @@ describe('Matterbridge Thermo Controller', () => {
 
   it('should throw an error if matterbridge is not the required version', () => {
     expect(() => new ThermoControllerPlatform({ ...getMatterbridge(), matterbridgeVersion: '2.0.0' }, log, mockConfig)).toThrow(
-      'This plugin requires Matterbridge version >= "3.10.0". Please update Matterbridge from 2.0.0 to the latest version in the frontend.',
+      'This plugin requires Matterbridge version >= "3.11.0". Please update Matterbridge from 2.0.0 to the latest version in the frontend.',
     );
   });
 
@@ -120,7 +121,7 @@ describe('Matterbridge Thermo Controller', () => {
       kind: 'client',
       node: { set: vi.fn(async () => {}) } as unknown as BindingResolution['node'],
       endpoint: remoteThermostat as unknown as BindingResolution['endpoint'],
-      entry: { node: NodeId(1), endpoint: EndpointNumber(1), cluster: Thermostat.id, fabricIndex: FabricIndex(1) },
+      entry: new Binding.Target({ node: NodeId(1), endpoint: EndpointNumber(1), cluster: Thermostat.id, fabricIndex: FabricIndex(1) }),
     } as BindingResolution;
 
     await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
@@ -143,7 +144,7 @@ describe('Matterbridge Thermo Controller', () => {
       kind: 'server',
       node: {} as unknown as BindingResolution['node'],
       endpoint: device,
-      entry: { node: NodeId(2), endpoint: EndpointNumber(2), cluster: Thermostat.id, fabricIndex: FabricIndex(1) },
+      entry: new Binding.Target({ node: NodeId(2), endpoint: EndpointNumber(2), cluster: Thermostat.id, fabricIndex: FabricIndex(1) }),
     };
 
     await expect(device.eventsOf(MatterbridgeBindingServer).established.emit(resolution)).resolves.not.toThrow();
