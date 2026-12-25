@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Update dependencies and development tooling to the versions used by the plugin template.
 - Migrate the tests from `matterbridge/vitest-utils` to `matterbridge/test-utils/vitest`.
+- Include the node id and endpoint number of the remote Thermostat in the log messages.
 
 ### Fixed
 

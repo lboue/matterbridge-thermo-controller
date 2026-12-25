@@ -138,22 +138,25 @@ export class ThermoControllerPlatform extends MatterbridgeDynamicPlatform {
       // first bound Thermostat, so any further one would never be subscribed.
       const remoteThermostat = resolution.endpoint;
 
-      this.log.notice(`Bound to remote Thermostat on endpoint ${remoteThermostat.maybeId}.${remoteThermostat.maybeNumber}`);
+      // Endpoint numbers are only unique within a node: include the node id to tell several thermostats apart.
+      const remoteName = `Remote Thermostat (node ${resolution.entry.node}, endpoint ${resolution.entry.endpoint})`;
+
+      this.log.notice(`${remoteName} bound`);
 
       // Optional attributes (e.g. OccupiedHeatingSetpoint on a cool-only thermostat) have no
       // $Changed event on remote clusters that do not support them: guard each listener.
       const remoteThermostatEvents = remoteThermostat.eventsOf(ThermostatClient);
 
       remoteThermostatEvents.thermostatRunningState$Changed?.on((newValue, oldValue) => {
-        this.log.notice(`Remote Thermostat ThermostatRunningState changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+        this.log.notice(`${remoteName} ThermostatRunningState changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
       });
 
       remoteThermostatEvents.localTemperature$Changed?.on((newValue, oldValue) => {
-        this.log.notice(`Remote Thermostat LocalTemperature changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+        this.log.notice(`${remoteName} LocalTemperature changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
       });
 
       remoteThermostatEvents.occupiedHeatingSetpoint$Changed?.on((newValue, oldValue) => {
-        this.log.notice(`Remote Thermostat OccupiedHeatingSetpoint changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+        this.log.notice(`${remoteName} OccupiedHeatingSetpoint changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
       });
     });
   }

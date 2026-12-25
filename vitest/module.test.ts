@@ -111,7 +111,7 @@ describe('Matterbridge Thermo Controller', () => {
       expect(agent.get(MatterbridgeBindingServer).getEndpoint(OnOff.id)).toBe(device);
       expect(agent.get(MatterbridgeBindingServer).getEndpoint(Thermostat.id)).toBeUndefined();
     });
-    expect(loggerNoticeSpy).not.toHaveBeenCalledWith(expect.stringContaining('Bound to remote Thermostat'));
+    expect(loggerNoticeSpy).not.toHaveBeenCalledWith(expect.stringContaining('Remote Thermostat ('));
   });
 
   it('should log the remote ThermostatRunningState when the client binding is established', async () => {
@@ -149,12 +149,12 @@ describe('Matterbridge Thermo Controller', () => {
     await device.act((agent) => {
       expect(agent.get(MatterbridgeBindingServer).getEndpoint(Thermostat.id)).toBe(remoteThermostat);
     });
-    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringContaining('Bound to remote Thermostat'));
+    expect(loggerNoticeSpy).toHaveBeenCalledWith('Remote Thermostat (node 1, endpoint 1) bound');
     expect(remoteThermostat.eventsOf).toHaveBeenCalledWith(ThermostatClient);
 
     expect(capturedListener).toBeDefined();
     capturedListener?.(new Thermostat.RelayState({ heat: true }), new Thermostat.RelayState());
-    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringContaining('Remote Thermostat ThermostatRunningState changed from'));
+    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringContaining('Remote Thermostat (node 1, endpoint 1) ThermostatRunningState changed from'));
   });
 
   it('should subscribe to a second remote Thermostat, without ThermostatRunningState, while the first is still bound', async () => {
@@ -185,13 +185,13 @@ describe('Matterbridge Thermo Controller', () => {
     await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
     await flushAsync();
 
-    expect(loggerNoticeSpy).toHaveBeenCalledWith('Bound to remote Thermostat on endpoint secondThermostat.4');
+    expect(loggerNoticeSpy).toHaveBeenCalledWith('Remote Thermostat (node 4, endpoint 4) bound');
     expect(remoteThermostat.eventsOf).toHaveBeenCalledTimes(1);
     expect([...listeners.keys()]).toEqual(['localTemperature', 'occupiedHeatingSetpoint']);
     listeners.get('localTemperature')?.(2150, 2100);
-    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat LocalTemperature changed from .*2100.* to .*2150/));
+    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat \(node 4, endpoint 4\) LocalTemperature changed from .*2100.* to .*2150/));
     listeners.get('occupiedHeatingSetpoint')?.(2200, 2000);
-    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat OccupiedHeatingSetpoint changed from .*2000.* to .*2200/));
+    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat \(node 4, endpoint 4\) OccupiedHeatingSetpoint changed from .*2000.* to .*2200/));
   });
 
   it('should ignore server-kind binding resolutions', async () => {
@@ -206,7 +206,7 @@ describe('Matterbridge Thermo Controller', () => {
     await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
     await flushAsync();
 
-    expect(loggerNoticeSpy).not.toHaveBeenCalledWith(expect.stringContaining('Bound to remote Thermostat'));
+    expect(loggerNoticeSpy).not.toHaveBeenCalledWith(expect.stringContaining('Remote Thermostat ('));
   });
 
   it('should configure', async () => {
