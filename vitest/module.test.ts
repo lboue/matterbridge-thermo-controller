@@ -155,12 +155,9 @@ describe('Matterbridge Thermo Controller', () => {
     expect(capturedListener).toBeDefined();
     capturedListener?.(new Thermostat.RelayState({ heat: true }), new Thermostat.RelayState());
     expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringContaining('Remote Thermostat ThermostatRunningState changed from'));
-
-    // Drop the binding so the next test resolves its own remote Thermostat.
-    await device.eventsOf(MatterbridgeBindingServer).removed.emit(resolution);
   });
 
-  it('should log the remote LocalTemperature and OccupiedHeatingSetpoint when ThermostatRunningState is not supported', async () => {
+  it('should subscribe to a second remote Thermostat, without ThermostatRunningState, while the first is still bound', async () => {
     const [device] = instance.getDevices();
 
     type Listener = (newValue: unknown, oldValue: unknown) => void;
@@ -171,7 +168,7 @@ describe('Matterbridge Thermo Controller', () => {
       },
     });
     const remoteThermostat = {
-      maybeId: 'remoteThermostat',
+      maybeId: 'secondThermostat',
       maybeNumber: 4,
       eventsOf: vi.fn(() => ({
         localTemperature$Changed: captureAs('localTemperature'),
@@ -188,6 +185,8 @@ describe('Matterbridge Thermo Controller', () => {
     await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
     await flushAsync();
 
+    expect(loggerNoticeSpy).toHaveBeenCalledWith('Bound to remote Thermostat on endpoint secondThermostat.4');
+    expect(remoteThermostat.eventsOf).toHaveBeenCalledTimes(1);
     expect([...listeners.keys()]).toEqual(['localTemperature', 'occupiedHeatingSetpoint']);
     listeners.get('localTemperature')?.(2150, 2100);
     expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat LocalTemperature changed from .*2100.* to .*2150/));
@@ -204,7 +203,10 @@ describe('Matterbridge Thermo Controller', () => {
       entry: new Binding.Target({ node: NodeId(2), endpoint: EndpointNumber(2), cluster: Thermostat.id, fabricIndex: FabricIndex(1) }),
     };
 
-    await expect(device.eventsOf(MatterbridgeBindingServer).established.emit(resolution)).resolves.not.toThrow();
+    await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
+    await flushAsync();
+
+    expect(loggerNoticeSpy).not.toHaveBeenCalledWith(expect.stringContaining('Bound to remote Thermostat'));
   });
 
   it('should configure', async () => {

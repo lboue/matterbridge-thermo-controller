@@ -130,31 +130,30 @@ export class ThermoControllerPlatform extends MatterbridgeDynamicPlatform {
 
     // The established listener is attached after registration: MatterbridgeBindingServer only
     // starts reacting to bindings once the endpoint is actually constructed (added to the aggregator).
-    controller.eventsOf(MatterbridgeBindingServer).established.on(async (resolution: BindingResolution) => {
+    controller.eventsOf(MatterbridgeBindingServer).established.on((resolution: BindingResolution) => {
       // Only client-kind resolutions point at a remote node; server-kind is a same-node binding.
-      if (resolution.kind !== 'client') return;
+      if (resolution.kind !== 'client' || resolution.entry.cluster !== Thermostat.id) return;
 
-      await controller.act((agent) => {
-        const remoteThermostat = agent.get(MatterbridgeBindingServer).getEndpoint(Thermostat.id);
-        if (!remoteThermostat) return;
+      // Use the endpoint of this resolution: MatterbridgeBindingServer.getEndpoint() always returns the
+      // first bound Thermostat, so any further one would never be subscribed.
+      const remoteThermostat = resolution.endpoint;
 
-        this.log.notice(`Bound to remote Thermostat on endpoint ${remoteThermostat.maybeId}.${remoteThermostat.maybeNumber}`);
+      this.log.notice(`Bound to remote Thermostat on endpoint ${remoteThermostat.maybeId}.${remoteThermostat.maybeNumber}`);
 
-        // Optional attributes (e.g. OccupiedHeatingSetpoint on a cool-only thermostat) have no
-        // $Changed event on remote clusters that do not support them: guard each listener.
-        const remoteThermostatEvents = remoteThermostat.eventsOf(ThermostatClient);
+      // Optional attributes (e.g. OccupiedHeatingSetpoint on a cool-only thermostat) have no
+      // $Changed event on remote clusters that do not support them: guard each listener.
+      const remoteThermostatEvents = remoteThermostat.eventsOf(ThermostatClient);
 
-        remoteThermostatEvents.thermostatRunningState$Changed?.on((newValue, oldValue) => {
-          this.log.notice(`Remote Thermostat ThermostatRunningState changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
-        });
+      remoteThermostatEvents.thermostatRunningState$Changed?.on((newValue, oldValue) => {
+        this.log.notice(`Remote Thermostat ThermostatRunningState changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+      });
 
-        remoteThermostatEvents.localTemperature$Changed?.on((newValue, oldValue) => {
-          this.log.notice(`Remote Thermostat LocalTemperature changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
-        });
+      remoteThermostatEvents.localTemperature$Changed?.on((newValue, oldValue) => {
+        this.log.notice(`Remote Thermostat LocalTemperature changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
+      });
 
-        remoteThermostatEvents.occupiedHeatingSetpoint$Changed?.on((newValue, oldValue) => {
-          this.log.notice(`Remote Thermostat OccupiedHeatingSetpoint changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
-        });
+      remoteThermostatEvents.occupiedHeatingSetpoint$Changed?.on((newValue, oldValue) => {
+        this.log.notice(`Remote Thermostat OccupiedHeatingSetpoint changed from ${debugStringify(oldValue)} to ${debugStringify(newValue)}`);
       });
     });
   }
