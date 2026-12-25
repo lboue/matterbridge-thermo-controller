@@ -15,7 +15,7 @@ import { LogLevel } from 'matterbridge/logger';
 import { EndpointNumber, FabricIndex, NodeId } from 'matterbridge/matter';
 import type { BindingResolution } from 'matterbridge/matter/behaviors';
 import { ThermostatClient } from 'matterbridge/matter/behaviors';
-import { Binding, Thermostat } from 'matterbridge/matter/clusters';
+import { Binding, OnOff, Thermostat } from 'matterbridge/matter/clusters';
 import { flushAsync } from 'matterbridge/test-utils';
 import { loggerInfoSpy, loggerNoticeSpy, log, setupTest } from 'matterbridge/test-utils/vitest';
 import {
@@ -95,6 +95,25 @@ describe('Matterbridge Thermo Controller', () => {
     expect(aggregator.parts.has(device)).toBe(true);
   });
 
+  it('should ignore client-kind binding resolutions for clusters other than Thermostat', async () => {
+    const [device] = instance.getDevices();
+    const resolution = {
+      kind: 'client',
+      node: { set: vi.fn(async () => {}) } as unknown as BindingResolution['node'],
+      endpoint: device,
+      entry: new Binding.Target({ node: NodeId(3), endpoint: EndpointNumber(3), cluster: OnOff.id, fabricIndex: FabricIndex(1) }),
+    } as BindingResolution;
+
+    await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
+    await flushAsync();
+
+    await device.act((agent) => {
+      expect(agent.get(MatterbridgeBindingServer).getEndpoint(OnOff.id)).toBe(device);
+      expect(agent.get(MatterbridgeBindingServer).getEndpoint(Thermostat.id)).toBeUndefined();
+    });
+    expect(loggerNoticeSpy).not.toHaveBeenCalledWith(expect.stringContaining('Bound to remote Thermostat'));
+  });
+
   it('should log the remote ThermostatRunningState when the client binding is established', async () => {
     const [device] = instance.getDevices();
     expect(device).toBeDefined();
@@ -136,6 +155,44 @@ describe('Matterbridge Thermo Controller', () => {
     expect(capturedListener).toBeDefined();
     capturedListener?.(new Thermostat.RelayState({ heat: true }), new Thermostat.RelayState());
     expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringContaining('Remote Thermostat ThermostatRunningState changed from'));
+
+    // Drop the binding so the next test resolves its own remote Thermostat.
+    await device.eventsOf(MatterbridgeBindingServer).removed.emit(resolution);
+  });
+
+  it('should log the remote LocalTemperature and OccupiedHeatingSetpoint when ThermostatRunningState is not supported', async () => {
+    const [device] = instance.getDevices();
+
+    type Listener = (newValue: unknown, oldValue: unknown) => void;
+    const listeners = new Map<string, Listener>();
+    const captureAs = (name: string): { on: (listener: Listener) => void } => ({
+      on: (listener): void => {
+        listeners.set(name, listener);
+      },
+    });
+    const remoteThermostat = {
+      maybeId: 'remoteThermostat',
+      maybeNumber: 4,
+      eventsOf: vi.fn(() => ({
+        localTemperature$Changed: captureAs('localTemperature'),
+        occupiedHeatingSetpoint$Changed: captureAs('occupiedHeatingSetpoint'),
+      })),
+    };
+    const resolution = {
+      kind: 'client',
+      node: { set: vi.fn(async () => {}) } as unknown as BindingResolution['node'],
+      endpoint: remoteThermostat as unknown as BindingResolution['endpoint'],
+      entry: new Binding.Target({ node: NodeId(4), endpoint: EndpointNumber(4), cluster: Thermostat.id, fabricIndex: FabricIndex(1) }),
+    } as BindingResolution;
+
+    await device.eventsOf(MatterbridgeBindingServer).established.emit(resolution);
+    await flushAsync();
+
+    expect([...listeners.keys()]).toEqual(['localTemperature', 'occupiedHeatingSetpoint']);
+    listeners.get('localTemperature')?.(2150, 2100);
+    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat LocalTemperature changed from .*2100.* to .*2150/));
+    listeners.get('occupiedHeatingSetpoint')?.(2200, 2000);
+    expect(loggerNoticeSpy).toHaveBeenCalledWith(expect.stringMatching(/Remote Thermostat OccupiedHeatingSetpoint changed from .*2000.* to .*2200/));
   });
 
   it('should ignore server-kind binding resolutions', async () => {
@@ -158,6 +215,17 @@ describe('Matterbridge Thermo Controller', () => {
   it('should change logger level', async () => {
     await instance.onChangeLoggerLevel(LogLevel.DEBUG);
     expect(loggerInfoSpy).toHaveBeenCalledWith('onChangeLoggerLevel called with: debug');
+  });
+
+  it('should not register the ThermostatController device when it is blacklisted', async () => {
+    instance.config.blackList = ['THERMOCTRL-001'];
+    try {
+      await expect(instance.onStart()).resolves.toBeUndefined();
+    } finally {
+      delete instance.config.blackList;
+    }
+    expect(loggerInfoSpy).toHaveBeenCalledWith('onStart called with reason: none');
+    expect(addBridgedEndpoint).not.toHaveBeenCalled();
   });
 
   it('should shutdown', async () => {
