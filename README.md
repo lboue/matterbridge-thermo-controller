@@ -6,7 +6,6 @@
 [![Docker Pulls](https://img.shields.io/docker/pulls/luligu/matterbridge?label=docker%20pulls)](https://hub.docker.com/r/luligu/matterbridge)
 ![Node.js CI](https://github.com/lboue/matterbridge-thermo-controller/actions/workflows/build.yml/badge.svg)
 ![CodeQL](https://github.com/lboue/matterbridge-thermo-controller/actions/workflows/codeql.yml/badge.svg)
-[![codecov](https://codecov.io/gh/lboue/matterbridge-thermo-controller/branch/main/graph/badge.svg)](https://codecov.io/gh/lboue/matterbridge-thermo-controller)
 [![tested with Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18.svg?logo=vitest&logoColor=white)](https://vitest.dev)
 [![styled with Oxc](https://img.shields.io/badge/styled_with-Oxc-9BE4E0.svg?logo=oxc&logoColor=white)](https://oxc.rs/docs/guide/usage/formatter.html)
 [![linted with Oxc](https://img.shields.io/badge/linted_with-Oxc-9BE4E0.svg?logo=oxc&logoColor=white)](https://oxc.rs/docs/guide/usage/linter.html)
@@ -42,7 +41,6 @@ The project has the following already configured workflows:
 - **build.yml**: run on push and pull request and build, lint and test the plugin on node 22, 24 and 26 with ubuntu, macOS and windows.
 - **publish.yml**: publish on npm under tag latest when you create a new release in GitHub and publish under tag dev on npm from main (or dev if it exist) branch every day at midnight UTC if there is a new commit. The workflow has been updated for trusted publishing / OIDC, so you need to setup the package npm settings to allow it (i.e. authorize publish.yml).
 - **codeql.yml**: run CodeQL from the main branch on each push and pull request.
-- **codecov.yml**: run CodeCov from the main branch on each push and pull request. You need a codecov account and to add your CODECOV_TOKEN to the repository secrets.
 
 ## ⚠️ Warning: GitHub Actions Costs for Private Repositories
 
@@ -82,7 +80,7 @@ If your plugin repository was created from this template, it’s a good habit to
 - `.claude/` (Claude AI settings)
 - `.codex/` (Codex AI settings)
 - `.devcontainer/` (development environment and extensions)
-- `.github/` (Copilot AI setting and build/publish/CodeQL/Codecov pipelines)
+- `.github/` (Copilot AI setting and build/publish/CodeQL pipelines)
 - `.vscode/` (repo settings and tasks coordinated with tooling configs)
 - `AGENTS.md` (Codex AI instructions)
 - `CLAUDE.md` (Claude AI instructions)
